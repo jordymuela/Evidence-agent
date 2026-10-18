@@ -1,0 +1,243 @@
+# Engineering control catalog.
+#
+# Each control is something a code repository can show evidence for. The
+# framework mappings are suggestions: confirm them against your own control
+# matrix and with your auditor before you rely on them.
+#
+# Fields:
+#   id          stable identifier cited in evidence and reports
+#   title       short name
+#   objective   what has to be true for the control to be satisfied
+#   frameworks  criteria/control references per framework
+#   look_for    hints for the agent: where evidence usually lives
+
+controls:
+  - id: ENG-01
+    title: Peer review before merge
+    objective: >
+      Changes to the default branch are reviewed and approved by someone other
+      than the author before they are merged.
+    frameworks:
+      soc2: [CC8.1]
+      iso27001: [A.8.4, A.8.32]
+    look_for:
+      - CODEOWNERS (root, .github/, docs/)
+      - Branch protection or ruleset definitions kept as code (Terraform github_branch_protection, .github/settings.yml, rulesets JSON)
+      - Pull request templates with review checklists
+      - Merge history in git (merge commits, "Reviewed-by"/"Approved-by" trailers)
+
+  - id: ENG-02
+    title: Automated tests run on every change
+    objective: >
+      An automated test suite exists and runs in CI on pull requests or pushes,
+      and its result gates merging.
+    frameworks:
+      soc2: [CC8.1]
+      iso27001: [A.8.29, A.8.32]
+    look_for:
+      - CI definitions (.github/workflows, .gitlab-ci.yml, .circleci, Jenkinsfile, azure-pipelines.yml, buildkite)
+      - Test directories and test runner configuration
+      - Required status checks defined as code
+
+  - id: ENG-03
+    title: Dependency vulnerability management
+    objective: >
+      Third-party dependencies are pinned and scanned for known
+      vulnerabilities, and updates are proposed automatically.
+    frameworks:
+      soc2: [CC7.1]
+      iso27001: [A.8.8]
+    look_for:
+      - Lockfiles (package-lock.json, yarn.lock, pnpm-lock.yaml, poetry.lock, uv.lock, Pipfile.lock, go.sum, Cargo.lock, Gemfile.lock)
+      - .github/dependabot.yml, renovate.json, .snyk
+      - CI steps running npm audit, pip-audit, osv-scanner, trivy, grype, govulncheck
+
+  - id: ENG-04
+    title: Static analysis and secure coding checks
+    objective: >
+      Static analysis (SAST or security-focused linting) runs automatically on
+      code changes.
+    frameworks:
+      soc2: [CC7.1, CC8.1]
+      iso27001: [A.8.28, A.8.29]
+    look_for:
+      - CodeQL, Semgrep, SonarQube, Bandit, gosec, Brakeman configuration or workflows
+      - Linter configs with security rule sets (eslint-plugin-security, ruff S rules)
+      - pre-commit configuration
+
+  - id: ENG-05
+    title: Secrets are not stored in source
+    objective: >
+      Credentials are loaded from the environment or a secret manager, secret
+      files are excluded from version control, and secret scanning runs.
+    frameworks:
+      soc2: [CC6.1]
+      iso27001: [A.5.17, A.8.24]
+    look_for:
+      - .gitignore entries for .env, key and credential files
+      - Secret scanning tools (gitleaks, trufflehog, detect-secrets, GitHub secret scanning config)
+      - Code reading secrets from env vars or a secret manager (Vault, AWS Secrets Manager, GCP Secret Manager)
+      - Committed files that look like secrets (record their existence, never their contents)
+
+  - id: ENG-06
+    title: Encryption in transit
+    objective: >
+      External and service-to-service traffic uses TLS, and plaintext
+      endpoints are redirected or disabled.
+    frameworks:
+      soc2: [CC6.7]
+      iso27001: [A.8.24]
+    look_for:
+      - Load balancer / ingress TLS settings, HTTPS redirects, HSTS headers
+      - Database connection strings or settings requiring TLS (sslmode=require)
+      - Minimum TLS version settings in IaC
+
+  - id: ENG-07
+    title: Encryption at rest
+    objective: >
+      Datastores, object storage, volumes and backups holding customer data are
+      encrypted at rest.
+    frameworks:
+      soc2: [CC6.1]
+      iso27001: [A.8.24]
+    look_for:
+      - IaC storage resources with encryption settings (storage_encrypted, kms_key_id, server_side_encryption_configuration)
+      - KMS key definitions and rotation settings
+      - Application-level field encryption
+
+  - id: ENG-08
+    title: Application authentication and authorization
+    objective: >
+      The application authenticates users, enforces authorization on protected
+      routes, and stores passwords with a strong adaptive hash.
+    frameworks:
+      soc2: [CC6.1, CC6.2]
+      iso27001: [A.5.15, A.8.5]
+    look_for:
+      - Auth middleware, route guards, role/permission checks
+      - Password hashing (bcrypt, argon2, scrypt), session and token settings
+      - MFA / SSO integration configuration
+
+  - id: ENG-09
+    title: Least privilege for infrastructure and CI
+    objective: >
+      IAM roles, service accounts and CI tokens are scoped to what they need.
+    frameworks:
+      soc2: [CC6.1, CC6.3]
+      iso27001: [A.8.2]
+    look_for:
+      - IAM policies and role definitions in IaC (watch for "*" actions or resources)
+      - GitHub Actions `permissions:` blocks, OIDC federation instead of long-lived keys
+      - Kubernetes RBAC manifests
+
+  - id: ENG-10
+    title: Security logging and audit trail
+    objective: >
+      Security-relevant events (logins, permission changes, admin actions) are
+      logged with enough context, and logs are retained.
+    frameworks:
+      soc2: [CC7.2]
+      iso27001: [A.8.15]
+    look_for:
+      - Logging configuration and structured logging libraries
+      - Audit log tables, events or modules
+      - Cloud audit logging and log retention in IaC (CloudTrail, Cloud Audit Logs, retention_in_days)
+
+  - id: ENG-11
+    title: Monitoring and alerting
+    objective: >
+      Availability and security signals are monitored and alerts route to a
+      responder.
+    frameworks:
+      soc2: [CC7.2]
+      iso27001: [A.8.16]
+    look_for:
+      - Alert rules (Prometheus rules, Datadog monitors, CloudWatch alarms) kept as code
+      - Health check endpoints, APM / error tracking setup (Sentry, OpenTelemetry)
+      - Paging integrations (PagerDuty, Opsgenie)
+
+  - id: ENG-12
+    title: Configuration managed as code
+    objective: >
+      Infrastructure and environment configuration are defined as code and
+      changed through the same reviewed pipeline as application code.
+    frameworks:
+      soc2: [CC7.1, CC8.1]
+      iso27001: [A.8.9]
+    look_for:
+      - Terraform, Pulumi, CloudFormation, CDK, Helm, Kustomize
+      - Plan/apply steps in CI, remote state with locking, drift detection
+
+  - id: ENG-13
+    title: Environment separation and controlled deployment
+    objective: >
+      Development, staging and production are separated, and production
+      deployments go through an automated, approved pipeline.
+    frameworks:
+      soc2: [CC8.1]
+      iso27001: [A.8.31, A.8.32]
+    look_for:
+      - Per-environment configuration directories or workspaces
+      - Deployment workflows with environment protection, manual approval gates
+      - Separate accounts/projects per environment in IaC
+
+  - id: ENG-14
+    title: Backup and recovery
+    objective: >
+      Production data is backed up automatically with defined retention, and
+      restore procedures exist.
+    frameworks:
+      soc2: [A1.2]
+      iso27001: [A.8.13]
+    look_for:
+      - Backup retention, point-in-time recovery, snapshot policies in IaC
+      - Restore runbooks or scripts
+
+  - id: ENG-15
+    title: Incident response readiness
+    objective: >
+      There is a documented way to report security issues and a runbook for
+      responding to incidents.
+    frameworks:
+      soc2: [CC7.3, CC7.4]
+      iso27001: [A.5.24, A.5.26]
+    look_for:
+      - SECURITY.md, security.txt
+      - Incident response runbooks, on-call docs, postmortem templates
+
+  - id: ENG-16
+    title: Network boundary protection
+    objective: >
+      Network access is restricted to what is required; administrative ports
+      and datastores are not exposed to the internet.
+    frameworks:
+      soc2: [CC6.6]
+      iso27001: [A.8.20]
+    look_for:
+      - Security groups / firewall rules (flag 0.0.0.0/0 on SSH, RDP, database ports)
+      - Private subnets for datastores, WAF configuration
+      - Kubernetes NetworkPolicies
+
+  - id: ENG-17
+    title: Container and build hardening
+    objective: >
+      Container images use pinned, minimal base images, run as non-root, and
+      are scanned before release.
+    frameworks:
+      soc2: [CC7.1]
+      iso27001: [A.8.8, A.8.9]
+    look_for:
+      - Dockerfiles (base image tags or digests, USER directive)
+      - Image scanning in CI (trivy, grype, docker scout), SBOM generation, signing (cosign)
+
+  - id: ENG-18
+    title: Secure development policy
+    objective: >
+      Secure development expectations are documented for contributors (coding
+      standards, review expectations, threat modeling, release process).
+    frameworks:
+      soc2: [CC8.1]
+      iso27001: [A.8.25]
+    look_for:
+      - CONTRIBUTING.md, engineering handbook docs, ADRs
+      - Threat models, security design review templates
