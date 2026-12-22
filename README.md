@@ -136,3 +136,7 @@ reconciliation and report generation, and they make no API calls.
   each context small.
 - **Scheduled runs.** Run quarterly or on release tags in CI and diff `assessment.json` between
   runs. That gives an auditor evidence that the controls operated over the period.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
